@@ -1,0 +1,85 @@
+
+## ⚙️ Installazione e utilizzo
+
+### Utilizzo diretto
+1. Apri il file `index.html` in un browser web moderno
+2. Inizia a utilizzare l'applicazione
+
+### Hosting su server web
+1. Carica tutti i file su un server web
+2. Assicurati che il server supporti il serving di file statici
+3. L'applicazione è pronta all'uso
+
+> **Nota**: L'applicazione funziona interamente lato client, senza necessità di backend.
+
+## 🐛 Risoluzione dei problemi
+
+### 🚫 Il processo OCR è lento
+- Utilizza documenti con una risoluzione adeguata (non eccessiva)
+- Riduci il numero di pagine dei PDF elaborati contemporaneamente
+- Chiudi altre schede del browser per liberare risorse
+
+### 🔍 Dati non estratti correttamente
+- Verifica che la lingua selezionata corrisponda a quella del documento
+- Assicurati che la qualità della scansione sia sufficiente
+- Utilizza il pulsante "Modifica" per correggere manualmente i dati
+
+### 💾 Problemi di download
+- Verifica di avere sufficiente spazio sul dispositivo
+- Assicurati che il browser non stia bloccando i pop-up per il download
+
+## 📋 Note importanti
+
+- L'elaborazione avviene interamente nel browser, i file non vengono inviati a server esterni
+- Per documenti molto grandi, l'elaborazione potrebbe richiedere diversi minuti
+- La precisione dell'OCR dipende dalla qualità della scansione originale
+- L'applicazione funziona meglio su browser moderni (Chrome, Firefox, Edge)
+
+## 🎯 Pattern di riconoscimento
+
+L'applicazione riconosce i numeri di avviso ed esercizio cercando questi pattern:
+
+### Numeri di avviso
+- `N° Avviso: 1234567890`
+- `Avviso N° 1234567890`
+- `Numero Avviso: 1234567890`
+- Numeri di 10+ cifre in prossimità della parola "avviso"
+
+### Numeri di esercizio
+- `N° Esercizio: 123`
+- `Esercizio N° 123`
+- `Numero Esercizio: 123`
+- Numeri di 3-4 cifre in prossimità della parola "esercizio"
+
+## 🤝 Contributi
+
+I contributi sono benvenuti! Per contribuire:
+
+1. Fai un fork del progetto
+2. Crea un branch per la tua feature (`git checkout -b feature/AmazingFeature`)
+3. Commit delle modifiche (`git commit -m 'Add some AmazingFeature'`)
+4. Push del branch (`git push origin feature/AmazingFeature`)
+5. Apri una Pull Request
+
+## 📄 Licenza
+
+Questo progetto è distribuito sotto licenza MIT. Vedi il file `LICENSE` per maggiori dettagli.
+
+## 👨‍💻 Sviluppatore
+
+**Nome Sviluppatore** - [Profilo GitHub](https://github.com/tuoprofilo)
+
+## 🙏 Ringraziamenti
+
+- Mozilla per [PDF.js](https://mozilla.github.io/pdf.js/)
+- Jerome Wu per [Tesseract.js](https://github.com/naptha/tesseract.js)
+- Stuk per [JSZip](https://stuk.github.io/jszip/)
+- Eli Grey per [FileSaver.js](https://github.com/eligrey/FileSaver.js)
+
+---
+
+<div align="center">
+
+**⭐ Se questo progetto ti è utile, considera di lasciare una stella!**
+
+</div>

@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCR per PDF - Soluzione Completa</title>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.0.3/dist/tesseract.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.12.313/pdf.min.js"></script>
+    <script src="https://unpkg.com/downloadjs@1.4.7"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        :root {
+            --primary: #3498db;
+            --primary-dark: #2980b9;
+            --success: #27ae60;
+            --success-dark: #219653;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --light: #f8f9fa;
+            --dark: #343a40;
+            --gray: #6c757d;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            padding: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .description {
+            color: #7f8c8d;
+            font-size: 1.1rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .warning {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-bottom: 25px;
+            border-radius: 4px;
+        }
+        
+        .upload-section {
+            border: 3px dashed var(--primary);
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            background-color: var(--light);
+            transition: all 0.3s;
+        }
+        
+        .upload-section.highlight {
+            background-color: #e1f0ff;
+            border-color: var(--primary-dark);
+            transform: scale(1.01);
+        }
+        
+        .upload-icon {
+            font-size: 60px;
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+        
+        .upload-section p {
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            color: #2c3e50;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .upload-btn {
+            background: linear-gradient(to right, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 14px 28px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(52, 152, 219, 0.3);
+        }
+        
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(52, 152, 219, 0.4);
+        }
+        
+        .instructions {
+            background: linear-gradient(to right, #e8f4ff, #d9edff);
+            border-left: 5px solid var(--primary);
+            padding: 20px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+            position: relative;
+        }
+        
+        .instructions h3 {
+            margin-bottom: 15px;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+        }
+        
+        .instructions ol {
+            margin-left: 20px;
+            line-height: 1.8;
+        }
+        
+        .instructions li {
+            margin-bottom: 12px;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 30px 0;
+        }
+        
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--primary);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .results-section {
+            margin-top: 20px;
+        }
+        
+        .section-title {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .section-title i {
+            margin-right: 10px;
+            color: var(--primary);
+        }
+        
+        .download-all-btn {
+            background: linear-gradient(to right, var(--success), var(--success-dark));
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+        }
+        
+        .download-all-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(39, 174, 96, 0.3);
+        }
+        
+        .download-all-btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+        
+        .result-card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            padding: 20px;
+            transition: transform 0.3s;
+            border-left: 4px solid var(--primary);
+            position: relative;
+        }
+        
+        .result-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+        }
+        
+        .result-card h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .result-info {
+            margin-bottom: 15px;
+        }
+        
+        .result-info p {
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .result-info strong {
+            color: #2c3e50;
+        }
+        
+        .status {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            display: inline-block;
+            margin-bottom: 15px;
+        }
+        
+        .status.success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .status.pending {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        
+        .status.error {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .card-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .download-btn {
+            background: linear-gradient(to right, var(--success), var(--success-dark));
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+        }
+        
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(39, 174, 96, 0.3);
+        }
+        
+        .download-btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .edit-btn {
+            background: linear-gradient(to right, var(--warning), #e67e22);
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .edit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(243, 156, 18, 0.3);
+        }
+        
+        .edit-form {
+            display: none;
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            border-left: 3px solid var(--warning);
+        }
+        
+        .input-group {
+            margin-bottom: 10px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+        
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .save-btn {
+            background-color: var(--success);
+            color: white;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            flex: 1;
+        }
+        
+        .cancel-btn {
+            background-color: var(--gray);
+            color: white;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        
+        .ocr-options {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #fff3cd;
+            border-radius: 5px;
+            border-left: 4px solid var(--warning);
+        }
+        
+        .option-group {
+            margin-bottom: 15px;
+        }
+        
+        .option-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        .option-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        .process-btn {
+            background-color: var(--warning);
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            display: inline-flex;
+            align-items: center;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            color: var(--gray);
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .upload-section {
+                padding: 25px;
+            }
+            
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .section-title {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 5px;
+            color: white;
+            background-color: var(--success);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transform: translateX(100%);
+            transition: transform 0.3s ease-out;
+            z-index: 1000;
+            max-width: 400px;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.error {
+            background-color: var(--danger);
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background-color: #f0f0f0;
+            border-radius: 10px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+        
+        .progress {
+            height: 100%;
+            background: linear-gradient(to right, var(--primary), var(--primary-dark));
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .icon {
+            margin-right: 8px;
+        }
+        
+        .file-list {
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            background-color: #f9f9f9;
+        }
+        
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .file-item:last-child {
+            border-bottom: none;
+        }
+        
+        .remove-btn {
+            background: none;
+            border: none;
+            color: var(--danger);
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>OCR per PDF Scannerizzati</h1>
+            <p class="description">Soluzione avanzata con riconoscimento ottico dei caratteri (OCR) per PDF scannerizzati</p>
+        </div>
+        
+        <div class="warning">
+            <strong>Nota:</strong> L'OCR nel browser potrebbe essere lento per documenti di grandi dimensioni. 
+            Per risultati migliori, utilizza documenti con testo chiaro e ad alta risoluzione.
+        </div>
+        
+        <div class="instructions">
+            <h3><span class="icon">📋</span> Istruzioni per l'uso:</h3>
+            <ol>
+                <li>Carica i tuoi file PDF (supporta il drag & drop)</li>
+                <li>Seleziona la lingua del testo nel PDF (italiano è preimpostato)</li>
+                <li>Avvia il processo OCR</li>
+                <li>Il sistema elaborerà le immagini con tecnologia OCR</li>
+                <li>Verifica i risultati e se necessario modifica i valori con il pulsante "Modifica"</li>
+                <li>Scarica i file singolarmente o tutti insieme</li>
+            </ol>
+        </div>
+        
+        <div class="upload-section" id="dropZone">
+            <div class="upload-icon">📄</div>
+            <p>Trascina i file PDF qui o clicca per selezionarli</p>
+            <input type="file" id="fileInput" class="file-input" accept=".pdf" multiple>
+            <button class="upload-btn" onclick="document.getElementById('fileInput').click()">Seleziona PDF</button>
+        </div>
+        
+        <div id="fileListContainer" style="display: none;">
+            <h3>File caricati:</h3>
+            <div class="file-list" id="fileList">
+                <!-- I file caricati verranno mostrati qui -->
+            </div>
+        </div>
+        
+        <div class="ocr-options">
+            <h3><span class="icon">⚙️</span> Opzioni OCR</h3>
+            <div class="option-group">
+                <label for="ocrLanguage">Lingua del testo:</label>
+                <select id="ocrLanguage">
+                    <option value="ita">Italiano</option>
+                    <option value="eng">Inglese</option>
+                    <option value="fra">Francese</option>
+                    <option value="deu">Tedesco</option>
+                    <option value="spa">Spagnolo</option>
+                    <option value="por">Portoghese</option>
+                    <option value="nld">Olandese</option>
+                </select>
+            </div>
+            <div class="option-group">
+                <label for="ocrTimeout">Timeout OCR (secondi):</label>
+                <select id="ocrTimeout">
+                    <option value="60">1 minuto</option>
+                    <option value="120" selected>2 minuti</option>
+                    <option value="180">3 minuti</option>
+                    <option value="240">4 minuti</option>
+                    <option value="300">5 minuti</option>
+                </select>
+            </div>
+            <button class="process-btn" onclick="processWithOCR()">
+                <span class="icon">🔍</span> Avvia Processo OCR
+            </button>
+        </div>
+        
+        <div class="loading" id="loadingIndicator">
+            <div class="spinner"></div>
+            <p id="loadingText">Elaborazione in corso... Estrazione dati dai PDF</p>
+            <div class="progress-bar">
+                <div class="progress" id="ocrProgress"></div>
+            </div>
+            <button class="cancel-btn" id="cancelBtn" style="margin-top: 15px;">Annulla Operazione</button>
+        </div>
+        
+        <div class="results-section">
+            <h2 class="section-title">
+                <span><span class="icon">📊</span> Risultati Estrazione</span>
+                <button class="download-all-btn" id="downloadAllBtn" disabled>
+                    <span class="icon">📦</span> Scarica Tutti
+                </button>
+            </h2>
+            <div class="results-grid" id="resultsContainer">
+                <!-- I risultati verranno inseriti qui dinamicamente -->
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>Strumento avanzato con tecnologia OCR per l'estrazione di N° Avviso e N° Esercizio da documenti PDF scannerizzati</p>
+        </div>
+    </div>
+
+    <div class="notification" id="notification">File rinominato con successo!</div>
+
+    <script>
+        // Configurazione di pdf.js
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.12.313/pdf.worker.min.js';
+        
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const loadingText = document.getElementById('loadingText');
+        const ocrProgress = document.getElementById('ocrProgress');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const notification = document.getElementById('notification');
+        const downloadAllBtn = document.getElementById('downloadAllBtn');
+        const fileListContainer = document.getElementById('fileListContainer');
+        const fileList = document.getElementById('fileList');
+        const cancelBtn = document.getElementById('cancelBtn');
+        
+        let extractedTexts = {};
+        let currentFiles = [];
+        let pdfImages = {};
+        let fileDataMap = new Map(); // Mappa per memorizzare i dati dei file rinominati
+        let ocrProcessActive = false;
+        let currentOCRProcess = null;
+        
+        // Gestione del drag and drop
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, highlight, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, unhighlight, false);
+        });
+        
+        function highlight() {
+            dropZone.classList.add('highlight');
+        }
+        
+        function unhighlight() {
+            dropZone.classList.remove('highlight');
+        }
+        
+        dropZone.addEventListener('drop', handleDrop, false);
+        
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+        
+        fileInput.addEventListener('change', function() {
+            handleFiles(this.files);
+        });
+        
+        downloadAllBtn.addEventListener('click', downloadAllFiles);
+        
+        cancelBtn.addEventListener('click', cancelOCRProcess);
+        
+        function cancelOCRProcess() {
+            if (ocrProcessActive && currentOCRProcess) {
+                currentOCRProcess.terminate();
+                ocrProcessActive = false;
+                loadingIndicator.style.display = 'none';
+                showNotification('Processo OCR annullato', true);
+            }
+        }
+        
+        function updateFileList() {
+            fileList.innerHTML = '';
+            currentFiles.forEach((file, index) => {
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+                fileItem.innerHTML = `
+                    <span>${file.name}</span>
+                    <button class="remove-btn" data-index="${index}">×</button>
+                `;
+                fileList.appendChild(fileItem);
+            });
+            
+            // Aggiungi gestori eventi per rimuovere file
+            document.querySelectorAll('.remove-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const index = parseInt(this.getAttribute('data-index'));
+                    removeFile(index);
+                });
+            });
+            
+            fileListContainer.style.display = currentFiles.length > 0 ? 'block' : 'none';
+        }
+        
+        function removeFile(index) {
+            const fileName = currentFiles[index].name;
+            currentFiles.splice(index, 1);
+            
+            // Rimuovi dalla mappa dei dati
+            if (fileDataMap.has(fileName)) {
+                fileDataMap.delete(fileName);
+            }
+            
+            // Rimuovi dalla lista delle immagini PDF
+            if (pdfImages[fileName]) {
+                delete pdfImages[fileName];
+            }
+            
+            // Rimuovi dalla lista dei testi estratti
+            if (extractedTexts[fileName]) {
+                delete extractedTexts[fileName];
+            }
+            
+            // Rimuovi la card dei risultati
+            const cards = document.querySelectorAll('.result-card');
+            for (const card of cards) {
+                if (card.querySelector('h3').textContent === fileName) {
+                    card.remove();
+                    break;
+                }
+            }
+            
+            // Aggiorna la lista dei file
+            updateFileList();
+            
+            // Aggiorna lo stato del pulsante Scarica Tutti
+            downloadAllBtn.disabled = fileDataMap.size === 0;
+            
+            showNotification('File rimosso: ' + fileName);
+        }
+        
+        async function handleFiles(files) {
+            if (files.length === 0) return;
+            
+            // Aggiungi i nuovi file alla lista corrente
+            const newFiles = Array.from(files).filter(newFile => 
+                !currentFiles.some(existingFile => existingFile.name === newFile.name)
+            );
+            
+            if (newFiles.length === 0) {
+                showNotification('Nessun nuovo file da aggiungere', true);
+                return;
+            }
+            
+            currentFiles = [...currentFiles, ...newFiles];
+            
+            // Mostra la lista dei file
+            updateFileList();
+            
+            // Crea le card per i nuovi file
+            for (const file of newFiles) {
+                if (file.type !== 'application/pdf') {
+                    showNotification('Il file deve essere un PDF: ' + file.name, true);
+                    continue;
+                }
+                
+                // Crea una card per il file
+                const card = document.createElement('div');
+                card.className = 'result-card';
+                card.innerHTML = `
+                    <h3>${file.name}</h3>
+                    <div class="result-info">
+                        <p><strong>N° Avviso:</strong> <span class="avviso">In attesa di OCR...</span></p>
+                        <p><strong>N° Esercizio:</strong> <span class="esercizio">In attesa di OCR...</span></p>
+                        <p><strong>Nuovo nome:</strong> <span class="nuovo-nome">In attesa di OCR...</span></p>
+                    </div>
+                    <div class="status pending">In attesa di elaborazione OCR</div>
+                    <div class="card-actions">
+                        <button class="download-btn" disabled><span class="icon">📥</span> Scarica</button>
+                        <button class="edit-btn"><span class="icon">✏️</span> Modifica</button>
+                    </div>
+                    <div class="edit-form">
+                        <div class="input-group">
+                            <label for="editAvviso">N° Avviso</label>
+                            <input type="text" class="edit-avviso" placeholder="Inserisci il numero di avviso">
+                        </div>
+                        <div class="input-group">
+                            <label for="editEsercizio">N° Esercizio</label>
+                            <input type="text" class="edit-esercizio" placeholder="Inserisci il numero di esercizio">
+                        </div>
+                        <div class="form-actions">
+                            <button class="save-btn">Salva</button>
+                            <button class="cancel-btn">Annulla</button>
+                        </div>
+                    </div>
+                `;
+                
+                resultsContainer.appendChild(card);
+                
+                // Aggiungi gestori eventi per modifica
+                const editBtn = card.querySelector('.edit-btn');
+                const saveBtn = card.querySelector('.save-btn');
+                const cancelBtn = card.querySelector('.cancel-btn');
+                const editForm = card.querySelector('.edit-form');
+                
+                editBtn.addEventListener('click', () => {
+                    const avviso = card.querySelector('.avviso').textContent;
+                    const esercizio = card.querySelector('.esercizio').textContent;
+                    
+                    if (avviso !== 'In attesa di OCR...' && avviso !== 'Non trovato') {
+                        card.querySelector('.edit-avviso').value = avviso;
+                    }
+                    
+                    if (esercizio !== 'In attesa di OCR...' && esercizio !== 'Non trovato') {
+                        card.querySelector('.edit-esercizio').value = esercizio;
+                    }
+                    
+                    editForm.style.display = 'block';
+                });
+                
+                saveBtn.addEventListener('click', () => {
+                    const newAvviso = card.querySelector('.edit-avviso').value;
+                    const newEsercizio = card.querySelector('.edit-esercizio').value;
+                    
+                    if (newAvviso && newEsercizio) {
+                        updateCardData(card, file, newAvviso, newEsercizio, 'Dati modificati manualmente');
+                        editForm.style.display = 'none';
+                        showNotification('Dati modificati con successo!');
+                    } else {
+                        showNotification('Inserisci sia Avviso che Esercizio', true);
+                    }
+                });
+                
+                cancelBtn.addEventListener('click', () => {
+                    editForm.style.display = 'none';
+                });
+            }
+            
+            showNotification('PDF caricati. Clicca "Avvia Processo OCR" per estrarre il testo.', false);
+        }
+        
+        async function processWithOCR() {
+            if (currentFiles.length === 0) {
+                showNotification('Prima carica i file PDF', true);
+                return;
+            }
+            
+            const language = document.getElementById('ocrLanguage').value;
+            const timeoutSeconds = parseInt(document.getElementById('ocrTimeout').value);
+            loadingIndicator.style.display = 'block';
+            loadingText.textContent = 'Preparazione elaborazione OCR...';
+            ocrProcessActive = true;
+            
+            let processed = 0;
+            const total = currentFiles.length;
+            
+            for (const file of currentFiles) {
+                if (!ocrProcessActive) break;
+                
+                try {
+                    loadingText.textContent = `Elaborazione ${processed + 1}/${total}: ${file.name}`;
+                    ocrProgress.style.width = `${(processed / total) * 100}%`;
+                    
+                    // Estrai le immagini dal PDF solo quando necessario
+                    if (!pdfImages[file.name]) {
+                        await extractImagesFromPDF(file);
+                    }
+                    
+                    const text = await extractTextWithOCR(pdfImages[file.name].pdf, language, timeoutSeconds);
+                    extractedTexts[file.name] = text;
+                    
+                    // Cerca i numeri di avviso ed esercizio nel testo
+                    const extractionResult = extractNumbers(text);
+                    
+                    // Trova la card corretta e aggiorna i risultati
+                    const cards = document.querySelectorAll('.result-card');
+                    for (const card of cards) {
+                        if (card.querySelector('h3').textContent === file.name) {
+                            if (extractionResult.avviso && extractionResult.esercizio) {
+                                updateCardData(card, file, extractionResult.avviso, extractionResult.esercizio, 'Completato - ' + extractionResult.strategies.join(', '));
+                            } else {
+                                updateCardResults(card, file, extractionResult);
+                            }
+                            break;
+                        }
+                    }
+                    
+                    processed++;
+                    ocrProgress.style.width = `${(processed / total) * 100}%`;
+                    
+                } catch (error) {
+                    console.error('Errore durante OCR:', error);
+                    
+                    // Trova la card e mostra l'errore
+                    const cards = document.querySelectorAll('.result-card');
+                    for (const card of cards) {
+                        if (card.querySelector('h3').textContent === file.name) {
+                            const statusElement = card.querySelector('.status');
+                            statusElement.textContent = 'Errore: ' + error.message;
+                            statusElement.className = 'status error';
+                            break;
+                        }
+                    }
+                    
+                    processed++;
+                }
+            }
+            
+            // Nascondi il loading
+            loadingIndicator.style.display = 'none';
+            ocrProcessActive = false;
+            
+            // Abilita il pulsante Scarica Tutti se ci sono file validi
+            const validFiles = Array.from(document.querySelectorAll('.download-btn:not([disabled])'));
+            downloadAllBtn.disabled = validFiles.length === 0;
+            
+            showNotification('Elaborazione OCR completata!', false);
+            
+            // Pulizia memoria
+            cleanupMemory();
+        }
+        
+        async function extractImagesFromPDF(file) {
+            return new Promise((resolve, reject) => {
+                const fileReader = new FileReader();
+                
+                fileReader.onload = async function() {
+                    try {
+                        const typedArray = new Uint8Array(this.result);
+                        const pdf = await pdfjsLib.getDocument(typedArray).promise;
+                        
+                        // Conserviamo il PDF per l'elaborazione successiva
+                        pdfImages[file.name] = {
+                            file: file,
+                            pdf: pdf
+                        };
+                        
+                        resolve();
+                    } catch (error) {
+                        reject(error);
+                    }
+                };
+                
+                fileReader.onerror = function(error) {
+                    reject(error);
+                };
+                
+                fileReader.readAsArrayBuffer(file);
+            });
+        }
+        
+        async function extractTextWithOCR(pdf, language, timeoutSeconds) {
+            let fullText = '';
+            
+            // Estrai il testo da ogni pagina usando OCR
+            for (let i = 1; i <= pdf.numPages; i++) {
+                if (!ocrProcessActive) {
+                    throw new Error('Processo annullato dall\'utente');
+                }
+                
+                loadingText.textContent = `Pagina ${i}/${pdf.numPages}`;
+                
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: 1.5 });
+                
+                // Crea un canvas per renderizzare la pagina
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+                
+                // Renderizza la pagina PDF sul canvas
+                await page.render({
+                    canvasContext: context,
+                    viewport: viewport
+                }).promise;
+                
+                // Converti il canvas in un'immagine per Tesseract
+                const imgData = canvas.toDataURL('image/png');
+                
+                // Esegui OCR sull'immagine con timeout
+                const ocrPromise = Tesseract.recognize(imgData, language, {
+                    logger: message => {
+                        if (message.status === 'recognizing text') {
+                            ocrProgress.style.width = `${message.progress * 100}%`;
+                        }
+                    }
+                });
+                
+                // Aggiungi timeout per evitare blocchi
+                const timeoutPromise = new Promise((_, reject) => {
+                    setTimeout(() => reject(new Error(`Timeout OCR dopo ${timeoutSeconds} secondi`)), timeoutSeconds * 1000);
+                });
+                
+                try {
+                    const { data: { text } } = await Promise.race([ocrPromise, timeoutPromise]);
+                    fullText += text + ' ';
+                    
+                    // Aggiorna il progresso
+                    ocrProgress.style.width = `${(i / pdf.numPages) * 100}%`;
+                    
+                } catch (error) {
+                    // Termina il worker Tesseract in caso di errore
+                    if (ocrPromise && ocrPromise.worker) {
+                        ocrPromise.worker.terminate();
+                    }
+                    throw error;
+                }
+            }
+            
+            return fullText;
+        }
+        
+        function extractNumbers(text) {
+            const result = {
+                avviso: null,
+                esercizio: null,
+                strategies: []
+            };
+            
+            // Pattern più completi per numeri di avviso ed esercizio
+            const patterns = [
+                // Pattern per N° Avviso
+                /(?:N°|Numero|Num\.?)\s*(?:Avviso|AVVISO)\s*[:]?\s*(\d{10,})/i,
+                /(?:Avviso|AVVISO)\s*(?:N°|Numero|Num\.?)\s*[:]?\s*(\d{10,})/i,
+                /(\d{10,})(?:\s*-\s*|\s+)(?:Avviso|AVVISO)/i,
+                
+                // Pattern per N° Esercizio
+                /(?:N°|Numero|Num\.?)\s*(?:Esercizio|ESERCIZIO)\s*[:]?\s*(\d{3,4})/i,
+                /(?:Esercizio|ESERCIZIO)\s*(?:N°|Numero|Num\.?)\s*[:]?\s*(\d{3,4})/i,
+                /(\d{3,4})(?:\s*-\s*|\s+)(?:Esercizio|ESERCIZIO)/i,
+                
+                // Pattern generici
+                /\b(\d{10,})\b/,
+                /\b(\d{3,4})\b/
+            ];
+            
+            // Cerca i pattern nel testo
+            for (const pattern of patterns) {
+                const match = text.match(pattern);
+                if (match && match[1]) {
+                    if (match[1].length >= 10 && !result.avviso) {
+                        result.avviso = match[1];
+                        result.strategies.push(`Trovato avviso con pattern: ${pattern.toString()}`);
+                    } else if ((match[1].length === 3 || match[1].length === 4) && !result.esercizio) {
+                        result.esercizio = match[1];
+                        result.strategies.push(`Trovato esercizio con pattern: ${pattern.toString()}`);
+                    }
+                }
+                
+                // Se abbiamo trovato entrambi, usciamo
+                if (result.avviso && result.esercizio) break;
+            }
+            
+            return result;
+        }
+        
+        function updateCardData(card, file, avviso, esercizio, statusText) {
+            const avvisoElement = card.querySelector('.avviso');
+            const esercizioElement = card.querySelector('.esercizio');
+            const nuovoNomeElement = card.querySelector('.nuovo-nome');
+            const statusElement = card.querySelector('.status');
+            const downloadBtn = card.querySelector('.download-btn');
+            
+            avvisoElement.textContent = avviso;
+            esercizioElement.textContent = esercizio;
+            nuovoNomeElement.textContent = `${avviso}_${esercizio}.pdf`;
+            
+            statusElement.textContent = statusText;
+            statusElement.className = 'status success';
+            
+            downloadBtn.disabled = false;
+            downloadBtn.onclick = function() {
+                downloadRenamedFile(file, `${avviso}_${esercizio}.pdf`);
+            };
+            
+            // Salva i dati per il download multiplo
+            fileDataMap.set(file.name, {
+                file: file,
+                avviso: avviso,
+                esercizio: esercizio
+            });
+            
+            // Abilita il pulsante Scarica Tutti
+            downloadAllBtn.disabled = false;
+        }
+        
+        function updateCardResults(card, file, extractionResult) {
+            const avvisoElement = card.querySelector('.avviso');
+            const esercizioElement = card.querySelector('.esercizio');
+            const nuovoNomeElement = card.querySelector('.nuovo-nome');
+            const statusElement = card.querySelector('.status');
+            const downloadBtn = card.querySelector('.download-btn');
+            
+            if (extractionResult.avviso && extractionResult.esercizio) {
+                updateCardData(card, file, extractionResult.avviso, extractionResult.esercizio, 'Completato - ' + extractionResult.strategies.join(', '));
+            } else {
+                avvisoElement.textContent = extractionResult.avviso || 'Non trovato';
+                esercizioElement.textContent = extractionResult.esercizio || 'Non trovato';
+                nuovoNomeElement.textContent = 'Dati insufficienti';
+                
+                statusElement.textContent = 'Dati non trovati - Usa il pulsante Modifica';
+                statusElement.className = 'status error';
+                
+                downloadBtn.disabled = true;
+            }
+        }
+        
+        function downloadRenamedFile(file, newFilename) {
+            // Usa downloadjs se disponibile
+            if (typeof downloadjs === 'function') {
+                downloadjs(file, newFilename, "application/pdf");
+            } else {
+                // Fallback per il download
+                const url = URL.createObjectURL(file);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = newFilename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+            
+            showNotification(`Download avviato: ${newFilename}`);
+        }
+        
+        async function downloadAllFiles() {
+            if (fileDataMap.size === 0) {
+                showNotification('Nessun file da scaricare', true);
+                return;
+            }
+            
+            try {
+                showNotification('Preparazione archivio ZIP in corso...');
+                
+                const zip = new JSZip();
+                
+                // Aggiungi tutti i file all'archivio ZIP
+                for (const [originalName, fileData] of fileDataMap.entries()) {
+                    const newFilename = `${fileData.avviso}_${fileData.esercizio}.pdf`;
+                    zip.file(newFilename, fileData.file);
+                }
+                
+                // Genera l'archivio ZIP
+                const zipContent = await zip.generateAsync({type: "blob"});
+                
+                // Scarica l'archivio ZIP
+                saveAs(zipContent, "documenti_rinominati.zip");
+                
+                showNotification('Download dell\'archivio ZIP avviato!');
+            } catch (error) {
+                console.error('Errore durante la creazione dell\'archivio ZIP:', error);
+                showNotification('Errore durante la creazione dell\'archivio ZIP', true);
+            }
+        }
+        
+        function showNotification(message, isError = false) {
+            notification.textContent = message;
+            notification.className = isError ? 'notification error' : 'notification';
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        function cleanupMemory() {
+            // Libera memoria dai PDF elaborati
+            for (const [filename, pdfData] of Object.entries(pdfImages)) {
+                if (pdfData.pdf) {
+                    pdfData.pdf.destroy();
+                }
+            }
+            
+            // Pulisci le immagini dai dati
+            pdfImages = {};
+            
+            // Forza garbage collection (se supportato dal browser)
+            if (window.gc) {
+                window.gc();
+            }
+        }
+        
+        // Pulizia alla chiusura della pagina
+        window.addEventListener('beforeunload', cleanupMemory);
+    </script>
+</body>
+</html>
